@@ -1,5 +1,9 @@
 # sel2pw VS Code Extension — Changelog
 
+## [2.2.1] — Bundles engine 2.2.1
+
+- Smaller bundle: the engine no longer pulls in `archiver` (only its HTTP service used it). No functional change in the extension.
+
 ## [2.2.0] — Bundles engine 2.2.0
 
 - Converted projects now include `AI_HANDOFF.md` and `.github/copilot-instructions.md`: open the output folder and ask Copilot to "fix the items in AI_HANDOFF.md".

@@ -52,4 +52,26 @@ Vulnerabilities we consider in-scope for the disclosure process:
 - Issues in optional dependencies (`better-sqlite3`, `@yao-pkg/pkg`) unless they're triggered by sel2pw's default usage
 - Denial of service via extremely large Java inputs (please open a normal issue for perf)
 
+## Known `npm audit` warnings
+
+Checked on 4 Dec 2026 with `npm audit --omit=dev` in a folder where only `@vijaypjavvadi/sel2pw` is installed.
+
+### `lodash` / `lodash-es` (High) via `java-parser`
+
+- **Advisories:** GHSA-r5fr-rjxr-66jc (`_.template`), GHSA-xxjr-mmjv-4gpg (`_.unset`, `_.omit`, `_.pullAt`). Fixed in `lodash` / `lodash-es` 4.17.23 and later.
+- **Why it is there:** `java-parser` (every published version, up to 3.0.1) pins `lodash` 4.17.21, and its `chevrotain` 11.0.3 pins `lodash-es` 4.17.21. A library cannot change the versions its dependencies pin, and npm `overrides` in sel2pw's `package.json` only apply when installing sel2pw's own repository, not for projects that install sel2pw.
+- **Why the risk is low:** the affected functions are never called. `java-parser` imports only `lodash/camelCase` and `lodash/findLast`. `chevrotain`, `chevrotain-allstar` and `@chevrotain/*` import only `assign, clone, compact, defaults, difference, drop, dropRight, every, filter, find, first, flatMap, flatten, forEach, groupBy, has, identity, includes, indexOf, isArray, isEmpty, isFunction, isObject, isRegExp, isString, isUndefined, keys, last, map, noop, pickBy, reduce, reject, some, uniq, upperFirst, values`. None of them is `template`, `unset`, `omit` or `pullAt`, and sel2pw never passes user input to lodash.
+- **To silence it in your own project**, add this to your root `package.json` and run `npm install`:
+
+  ```json
+  "overrides": { "lodash": "^4.18.1", "lodash-es": "^4.18.1" }
+  ```
+
+  sel2pw's own repository uses the same overrides, so its tests run against the fixed versions.
+- **Tracking:** the warning goes away when `java-parser` publishes a release with an updated `lodash` and `chevrotain`.
+
+### `glob` / `minimatch` (Moderate) via `archiver`: removed in 2.2.1
+
+`archiver` is only used by the optional HTTP service to zip conversion output. From 2.2.1 it is an optional peer dependency, so installing sel2pw (or a tool that embeds it, such as qa-mcp) no longer installs `archiver` or its `glob` / `minimatch`. The service's Docker image installs it explicitly.
+
 Thank you for helping keep sel2pw and its users safe.

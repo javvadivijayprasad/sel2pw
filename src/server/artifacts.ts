@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as fs from "fs-extra";
-import archiver from "archiver";
+import type archiverModule from "archiver";
 import { Readable } from "stream";
 
 /**
@@ -93,7 +93,25 @@ export function makeArtifactDriver(config: {
   return new LocalArtifactDriver(config.rootDir);
 }
 
+/**
+ * `archiver` is only needed by the HTTP service, so it is an optional peer
+ * dependency, not a runtime dependency: CLI and library users (and tools that
+ * embed sel2pw, such as qa-mcp) never install it or inherit its `npm audit`
+ * warnings. The service image installs it explicitly (see Dockerfile).
+ */
+function loadArchiver(): typeof archiverModule {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require("archiver") as typeof archiverModule;
+  } catch {
+    throw new Error(
+      "Zipping conversion output needs the optional package 'archiver'. Install it next to sel2pw: npm install archiver",
+    );
+  }
+}
+
 async function zipDirectory(srcDir: string, destZipPath: string): Promise<void> {
+  const archiver = loadArchiver();
   return new Promise((resolve, reject) => {
     const out = fs.createWriteStream(destZipPath);
     const archive = archiver("zip", { zlib: { level: 9 } });

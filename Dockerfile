@@ -14,6 +14,8 @@ RUN npm run build
 
 # Prune dev deps for the runtime image
 RUN npm prune --omit=dev
+# archiver is an optional peer dependency (only the HTTP service zips output).
+RUN npm install --no-save --no-audit --no-fund archiver@^7.0.1
 
 ################################
 # Runtime stage
