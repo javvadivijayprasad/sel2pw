@@ -49,5 +49,17 @@ export function renderLocatorFieldDeclaration(field: LocatorField): string {
 }
 
 export function renderLocatorFieldAssignment(field: LocatorField): string {
-  return `    this.${field.name} = ${toPlaywrightLocatorExpr(field.by, field.value, "page")};`;
+  const first = needsFirst(field) ? ".first()" : "";
+  return `    this.${field.name} = ${toPlaywrightLocatorExpr(field.by, field.value, "page")}${first};`;
+}
+
+/**
+ * A `@FindBy ... WebElement` field is resolved by Selenium with findElement,
+ * which silently takes the first match. A Playwright locator stands for every
+ * match and fails in strict mode on single-element actions when more than one
+ * element matches. Adding `.first()` keeps Selenium's behaviour. Id selectors
+ * are left alone: an id is unique on a valid page.
+ */
+export function needsFirst(field: LocatorField): boolean {
+  return field.single === true && field.by !== "id";
 }

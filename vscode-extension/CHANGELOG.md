@@ -1,5 +1,11 @@
 # sel2pw VS Code Extension — Changelog
 
+## [2.2.0] — Bundles engine 2.2.0
+
+- Converted projects now include `AI_HANDOFF.md` and `.github/copilot-instructions.md`: open the output folder and ask Copilot to "fix the items in AI_HANDOFF.md".
+- Engine changes: Java lambdas become arrow functions; multi-match `@FindBy` locators get `.first()`; `await` placed correctly on chained calls; only the browsers your Selenium suite used are enabled; `--validate` reports when it was skipped. See the main [CHANGELOG](https://github.com/javvadivijayprasad/sel2pw/blob/main/CHANGELOG.md).
+- No command or setting changes.
+
 ## [2.1.1] — In sync with the npm package
 
 The extension now uses the same version number as the `@vijaypjavvadi/sel2pw` engine it bundles, and is released by the same workflow from the same commit. Version 0.2.1 on the Marketplace bundled engine 2.0.6; 2.1.1 bundles engine 2.1.1.

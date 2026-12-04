@@ -66,6 +66,7 @@ Then open these files in the output folder:
 - `CONVERSION_REVIEW.md`: the to-do list, one line per item a person needs to check
 - `FILE_MAPPING.md`: which Java file became which TypeScript file, and what was stubbed or skipped
 - `MIGRATION_NOTES.md`: project-wide notes (config, fixtures, environment variables)
+- `AI_HANDOFF.md`: everything sel2pw could not finish, written for a coding assistant. In VS Code, open the output folder and ask Copilot (or Claude, or any assistant): *"Fix the items in AI_HANDOFF.md, one at a time, following its rules."* The rules tell it to keep every assertion and never make a test pass by weakening it. sel2pw itself sends nothing to any AI.
 
 ### Try it on a sample project
 
@@ -85,7 +86,7 @@ npm install && npx playwright install chromium
 npx playwright test --project=chromium
 ```
 
-The first run fails one check: the inventory page locator matches six products, and Playwright's strict mode refuses that. Add `.first()` to that locator, as described in `MANUAL_EDITS.md`, and both tests pass. (Before v2.1.0 there was also a stray `}` in `tests/fixtures.ts`; that was fixed in [#26](https://github.com/javvadivijayprasad/sel2pw/pull/26).)
+From 2.2.0 neither of the two hand edits described in [`MANUAL_EDITS.md`](./examples/functional-equivalence-output/MANUAL_EDITS.md) is needed: the stray `}` is gone (#26), and the inventory locator, which matches six products, is generated with `.first()` to keep Selenium's first-match behaviour. `CONVERSION_REVIEW.md` lists every locator that got `.first()`, so you can tighten the selector instead if only one element should match.
 
 > **Status — v2.0.x:** Validated against **15 real-world OSS Selenium codebases** (409 Java files; see [STATUS.md](./STATUS.md) for the per-repository matrix): no crashes, every file classified. Ships as an npm package (`@vijaypjavvadi/sel2pw`) and a standalone Windows `.exe`. Frontends: Selenium Java + TestNG/JUnit and Java + Cucumber BDD use the `java-parser` AST extractor with a per-file regex fallback; Selenium C# + NUnit/SpecFlow use a regex/balanced-brace extractor (experimental, validated on a small corpus only). Optional LLM fallback for constructs the rule catalogue does not cover (Anthropic / OpenAI / Gemini; off by default; `ai-governance` sanitisation before any model call). See [CHANGELOG.md](./CHANGELOG.md) for the full version history.
 
@@ -228,6 +229,8 @@ Java types that repeat across the codebase get collected into one output file in
 | `CONVERSION_REVIEW.md` | Per-item warnings and manual action list |
 | `MIGRATION_NOTES.md` | High-level notes about the migration (what to configure in `playwright.config.ts`, how to wire the fixture, etc.) |
 | `conversion-result.json` | Machine-readable version of the same data — for CI pipelines and downstream tooling |
+| `AI_HANDOFF.md` | What is left, item by item (file, line, original Java, what to do), plus rules for a coding assistant to finish it |
+| `.github/copilot-instructions.md` | Read automatically by GitHub Copilot in VS Code: Playwright conventions and the no-weakening rules for this project |
 
 Preview any of these without writing files by adding `--dry-run` to the `convert` command.
 
@@ -281,6 +284,7 @@ Most useful `convert` options:
 | `--bdd-mode preserve\|flatten` | Cucumber: keep `.feature` files with a playwright-bdd skeleton (default), or turn each scenario into a plain `test()` |
 | `--pom-style instance\|factory` | Page objects as classes you create in each test (default) or as a fixture |
 | `--no-todo-markers` | Don't add `// TODO(sel2pw):` comments to the output |
+| `--no-telemetry` | Don't record failures in the local `.sel2pw/telemetry.db` (dry runs never write it) |
 | `--llm-fallback` | Off by default. Sends constructs no rule covers to an LLM (`--llm-provider anthropic\|openai\|gemini`). Leave it off if your test code must not leave your machine. |
 
 Run `sel2pw convert --help` for the full list.
@@ -329,7 +333,7 @@ The IR boundary is deliberately clean. For Java, `parser/javaAst.ts` (a `java-pa
 
 Everything below is flagged in `CONVERSION_REVIEW.md` when it shows up in your code.
 
-- **Locators that match several elements.** Selenium's `findElement` quietly uses the first match; Playwright fails in strict mode. You may need to add `.first()` by hand ([#15](https://github.com/javvadivijayprasad/sel2pw/issues/15)).
+- **Locators that match several elements.** Selenium's `findElement` quietly uses the first match; Playwright fails in strict mode. `@FindBy` fields that are not ids get `.first()` and are listed in `CONVERSION_REVIEW.md`. Locators built from `By` fields passed to helpers may still need `.first()` or a tighter selector by hand ([#15](https://github.com/javvadivijayprasad/sel2pw/issues/15)).
 - **Some newer Java syntax** is not rewritten yet: method references (`String::length`), Java streams (`.stream()...collect(...)`), casts and try-with-resources show up as TypeScript compile errors. Lambdas (`x -> ...`) are converted to arrow functions since 2.2.0. Java switch arrows (`case X -> ...`) are flagged for a manual rewrite.
 - **`@DataProvider`** becomes a test with a `TODO(sel2pw)` comment pointing at Playwright's [parameterised-test pattern](https://playwright.dev/docs/test-parameterize). Finish the loop by hand.
 - **`@Test(groups=...)`** becomes a comment; add Playwright [tags](https://playwright.dev/docs/test-annotations#tag-tests) by hand.

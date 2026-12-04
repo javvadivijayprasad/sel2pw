@@ -1,0 +1,19 @@
+# Instructions for coding assistants in this project
+
+This Playwright TypeScript project was converted from a Selenium Java suite by sel2pw.
+What sel2pw could not finish is listed in `AI_HANDOFF.md` at the project root.
+
+When you change tests or page objects here:
+
+- Keep every assertion. Never delete an `expect(...)`, loosen a matcher, or make a check
+  always pass to get a test green.
+- Keep the intent of the original Selenium test. `FILE_MAPPING.md` shows which Java file
+  each TypeScript file came from.
+- Use Playwright idioms: locators (`page.locator`, `getByRole`), web-first assertions
+  (`await expect(locator).toBeVisible()`), and the `page` fixture. No `waitForTimeout`,
+  sleeps, or home-made wait helpers; Playwright waits on its own.
+- Page objects take `page: Page` in the constructor and expose `readonly` `Locator` fields.
+  Tests import `test` and `expect` from `./fixtures` when that file exists.
+- A locator that can match several elements fails in strict mode on actions. Prefer a
+  tighter selector; use `.first()` or `.nth(i)` only when several matches are expected.
+- Make small changes and run `npx tsc --noEmit` and `npx playwright test` afterwards.

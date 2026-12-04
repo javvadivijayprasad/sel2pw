@@ -98,6 +98,12 @@ export interface LocatorField {
   value: string;
   /** Original source line — useful for review reports. */
   rawLine: string;
+  /**
+   * True for a `@FindBy ... WebElement` field. Selenium resolves it with
+   * findElement, i.e. the first match, so the Playwright locator gets
+   * `.first()` unless the selector is an id.
+   */
+  single?: boolean;
 }
 
 export interface ParamIR {

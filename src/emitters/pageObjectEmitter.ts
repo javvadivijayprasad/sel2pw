@@ -1,5 +1,6 @@
 import { ConvertedFile, PageObjectIR, ReviewItem } from "../types";
 import {
+  needsFirst,
   renderLocatorFieldAssignment,
   renderLocatorFieldDeclaration,
   toPlaywrightLocatorExpr,
@@ -104,7 +105,9 @@ export function emitPageObject(
   lines.push(`    this.page = page;`);
   for (const f of ir.fields) {
     if (opts.selfHealingShim) {
-      const preferred = toPlaywrightLocatorExpr(f.by, f.value, "page");
+      const preferred =
+        toPlaywrightLocatorExpr(f.by, f.value, "page") +
+        (needsFirst(f) ? ".first()" : "");
       lines.push(`    this.${f.name} = healOrThrow(page, {`);
       lines.push(`      preferred: ${preferred},`);
       lines.push(
@@ -359,6 +362,22 @@ export function emitPageObject(
     lines.push(`  }`);
   }
 
+  // Fields that got `.first()`: tell the user once per page object. sel2pw
+  // cannot know how many elements a selector matches at run time, so the
+  // review item is the important part, not the `.first()` itself.
+  const firstFields = ir.fields.filter(needsFirst).map((f) => f.name);
+  if (firstFields.length > 0) {
+    warnings.push({
+      file: sourceFilePath,
+      severity: "warning",
+      message:
+        `${firstFields.length === 1 ? "Locator" : `${firstFields.length} locators`} given \`.first()\`: ` +
+        firstFields.map((n) => `\`${n}\``).join(", ") +
+        ". Selenium's @FindBy WebElement uses the first matching element; a Playwright locator matches all of them and fails in strict mode when there is more than one. " +
+        "If only one element should match, tighten the selector and remove `.first()`.",
+    });
+  }
+
   // Surface unknown fields as warnings
   for (const u of ir.unknownFields) {
     warnings.push({
@@ -370,6 +389,11 @@ export function emitPageObject(
 
   lines.push(`}`);
   lines.push("");
+
+  // Only import `expect` when the page object uses it (it rarely does).
+  if (!lines.slice(1).some((l) => /\bexpect\s*\(/.test(l))) {
+    lines[0] = `import { Page, Locator } from '@playwright/test';`;
+  }
 
   return {
     relPath: `pages/${pageObjectFileName(ir.className)}`,

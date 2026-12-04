@@ -37,7 +37,9 @@ describe("emitter snapshots — bundled sample", () => {
     // v2.0.1 added FILE_MAPPING.md (human-readable Java -> TS mapping table).
     expect(list.sort()).toEqual(
       [
+        ".github/copilot-instructions.md",
         ".gitignore",
+        "AI_HANDOFF.md",
         "CONVERSION_REVIEW.md",
         "FILE_MAPPING.md",
         "MIGRATION_NOTES.md",

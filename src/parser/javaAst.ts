@@ -286,6 +286,7 @@ function extractLocatorFieldsFromCst(root: CstNode, source: string): LocatorFiel
         by: normalizeBy(findByMatch[1]),
         value: findByMatch[2],
         rawLine: text,
+        single: true,
       });
     }
   }

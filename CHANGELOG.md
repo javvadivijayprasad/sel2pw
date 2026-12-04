@@ -4,11 +4,28 @@ All notable changes to `sel2pw` (the Converter). Format follows [Keep a Changelo
 
 ---
 
-## [Unreleased]
+## [2.2.0] — AI handoff, lambdas, strict-mode locators, honest reports
+
+Findings from the qa-mcp end-to-end run (3 Dec 2026) are fixed here, and the converted saucedemo sample needs no hand edits any more.
 
 ### Added
 
+- **`AI_HANDOFF.md` in every output folder.** Everything sel2pw could not finish, item by item: output file and line, the original Java file, the problem, and what is expected. Items come from the review list, stubs (with every place that still calls them), Java syntax left in the TypeScript (switch arrows, method references, streams, removed waits) and `TODO(sel2pw)` markers; identical items in one file are merged. The file starts with rules for the assistant: keep every assertion, never make a test pass by weakening it, use Playwright idioms, small changes, run `tsc` and the tests. Open it in VS Code and ask your assistant to fix the items. sel2pw itself sends nothing to any AI.
+- **`.github/copilot-instructions.md` in every output folder.** GitHub Copilot in VS Code reads it automatically, so the same conventions and rules apply in any chat about the project.
+
 - **Java lambdas become TypeScript arrow functions** (#20). `x -> x.click()` becomes `(x) => x.click()`; several parameters, typed parameters (`(String a, int b) ->` becomes `(a, b) =>`), generic types, `final`, no-argument lambdas and block bodies are all handled. Text inside strings and comments (`"a -> b"`, `// step 1 --> step 2`, XPath `parent::`) is never touched. Java switch arrows (`case X -> ...`) are left as they are and reported in `CONVERSION_REVIEW.md`. On the 12-project benchmark every lambda that reaches the output is converted; `bdd-anhtester` drops from 38 to 17 TypeScript errors.
+
+### Fixed
+
+- **Multi-match `@FindBy` locators no longer fail in strict mode.** A `@FindBy ... WebElement` field is resolved by Selenium with `findElement`, which takes the first match; the Playwright locator matched every element and threw "strict mode violation" (e.g. `.inventory_item` matching six products). Such fields now get `.first()`, except id selectors, and each page object lists them once in `CONVERSION_REVIEW.md` so loose selectors are visible. `MIGRATION_NOTES.md` explains strict mode. Reported in the qa-mcp handoff.
+- **`--dry-run` writes nothing.** It used to create `.sel2pw/telemetry.db` in the working directory. New `--no-telemetry` flag for normal runs.
+- **`--validate` says when it was skipped.** On a fresh output folder (no `npm install` yet) it used to report nothing, as if the check had passed. It now adds an info item and a log line saying it was skipped and what to run. It also no longer calls `npx --no-install tsc`, which looks for an unrelated npm package called `tsc`, and no longer hides real "Cannot find name" compile errors.
+- **`playwright.config.ts` enables the browsers the Selenium suite used** (from `ChromeDriver`, `FirefoxOptions`, `WebDriverManager.edgedriver()` and so on; chromium when none is found). The others are commented out with the install command, and the generated README lists the right `npx playwright install` browsers. Previously all three were on, so 4 of 6 runs failed on a machine with only Chromium.
+- **`convert` ends with the next commands** (`cd`, `npm install`, `npx playwright install`, `npx tsc --noEmit`, `npx playwright test`).
+- **Page objects import `expect` only when they use it.**
+- **`await` no longer lands in the middle of a chained call.** `getAndroidDriver().findElement(btn).click()` used to become `getAndroidDriver()await .findElement(btn).click()`, which does not compile; it now becomes `await getAndroidDriver().findElement(btn).click()`. The same fix applies to chains ending in `.getText()` and `.sendKeys()`.
+- **`wait.until(ExpectedConditions.visibilityOf(el)).getText()`** (also `elementToBeClickable`, and `visibilityOfElementLocated` / `presenceOfElementLocated` on a page-object field) now becomes `await el.innerText()`. Playwright waits on its own; previously the output was `await await el.waitFor(...);.innerText()`.
+- Benchmark (12 real projects, with the lambda change above): TypeScript errors 387 → 347. `bdd-anhtester` 38 → 11, `master-selenium` 26 → 18, `appium-gauravkarvir` 25 → 21, `appium-maciejd` 22 → 21; the other eight projects are unchanged line for line.
 
 ---
 

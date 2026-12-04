@@ -1,24 +1,30 @@
-# sel2pw v2.1.1
+# sel2pw v2.2.0
 
-A small patch whose main job is to put the **VS Code extension back in sync with the npm package**. The Marketplace extension (0.2.1) had been bundling engine 2.0.6; from this release both carry the same version and ship together, so the extension now includes everything in engine 2.1.x.
+This release makes the converted output easier to finish and more honest about what is left. Every output folder now has an **`AI_HANDOFF.md`** you can give to the coding assistant you already use, and the saucedemo sample converts and passes with no hand edits.
 
 ## Install
 
 ```bash
-npx @vijaypjavvadi/sel2pw@2.1.1 convert ./my-selenium-project --out ./my-playwright-project
+npx @vijaypjavvadi/sel2pw@2.2.0 convert ./my-selenium-project --out ./my-playwright-project
 ```
 
-VS Code: install **sel2pw — Selenium to Playwright Converter** from the Marketplace (publisher `vijaypjavvadi`), or the `.vsix` attached to this release.
+VS Code: install **sel2pw — Selenium to Playwright Converter** from the Marketplace (publisher `vijaypjavvadi`), or the `.vsix` attached to this release. Extension 2.2.0 bundles engine 2.2.0.
 
-## Changed in 2.1.1
+## New
 
-- VS Code extension version now equals the engine version (2.1.1) and bundles the engine built from this same commit.
-- One release workflow with token-free publishing to npm and the Marketplace; `npm run preflight` runs exactly what CI runs. See `docs/RELEASING.md`.
-- Source formatted with the project's Prettier config (no behaviour change).
-- Citation uses the Zenodo concept DOI.
+- **`AI_HANDOFF.md`**: everything sel2pw could not finish, item by item (file and line, the original Java, the problem, what is expected), with rules for the assistant: keep every assertion, never make a test pass by weakening it, use Playwright idioms. In VS Code, open the output folder and ask *"Fix the items in AI_HANDOFF.md, one at a time, following its rules."* sel2pw itself sends nothing to any AI.
+- **`.github/copilot-instructions.md`**: GitHub Copilot reads it automatically, so the same rules apply in any chat about the project.
+- **Java lambdas become arrow functions** (`x -> x.click()` becomes `(x) => x.click()`), with strings and comments left alone (#20).
 
-## Now in the extension (from engine 2.1.0)
+## Fixed
 
-- Stray `}` no longer left in `tests/fixtures.ts` (#26, @bfs2021).
-- Correct output paths in `FILE_MAPPING.md` / `conversion-result.json` when a page object and a test share a name (#29, @bfs2021).
-- `--dry-run --format=json` in the CLI (#27, @OKAN-SOFTWARE).
+- **Multi-match locators no longer fail in strict mode.** `@FindBy` fields that are not ids get `.first()`, which is what Selenium did, and are listed for review.
+- **`await` goes at the start of chained calls** (`getDriver().findElement(x).click()` no longer becomes `getDriver()await .findElement(...)`), and `wait.until(visibilityOf(el)).getText()` becomes `await el.innerText()`.
+- **`--dry-run` writes nothing**; new `--no-telemetry` flag.
+- **`--validate` says when it was skipped** instead of reporting success, and no longer hides real compile errors.
+- **Only the browsers your Selenium suite used are enabled** in `playwright.config.ts`.
+- **`convert` prints the next commands**, and page objects only import `expect` when they use it.
+
+Benchmark (12 real projects): TypeScript errors 387 → 347.
+
+Thanks to the qa-mcp build session for the end-to-end findings behind most of these fixes.

@@ -28,6 +28,8 @@ sel2pw's `baseTestExtractor` strips `driver.quit()` from `BaseTest`'s `@AfterMet
 
 ### Edit #2 — `pages/inventory.page.ts` (1 `.first()` appended to a locator)
 
+**Update:** from v2.2.0 sel2pw adds `.first()` itself to `@FindBy` WebElement fields that are not ids, and lists them in `CONVERSION_REVIEW.md`. This edit is no longer needed; the output in this folder was produced by v2.0.8 and is kept as-is for reproducibility.
+
 This edit surfaces a **fundamental semantic difference between Selenium and Playwright** that a source-code-only migration tool cannot fully resolve. Java `@FindBy(css = ".inventory_item")` implicitly relies on Selenium's silent first-match behaviour (`findElement` returns element 0). Playwright's `page.locator(".inventory_item")` matches all 6 items, and calling `.isVisible()` on an ambiguous locator throws a `strict mode violation`. Adding `.first()` restores the original single-element intent. A future sel2pw patch could detect this idiom automatically when `.isDisplayed()` is called on a locator whose selector matches multiple elements at runtime — but doing so from source alone is speculative; runtime inspection is required.
 
 ## What was NOT changed

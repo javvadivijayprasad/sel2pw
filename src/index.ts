@@ -6,7 +6,7 @@ import { scanProject } from "./scanner/projectScanner";
 import { extractPageObject, extractTestClass, resetParserStats } from "./parser/javaAst";
 import { emitPageObject } from "./emitters/pageObjectEmitter";
 import { emitTestClass } from "./emitters/testClassEmitter";
-import { emitProject } from "./emitters/projectEmitter";
+import { detectBrowsers, emitProject } from "./emitters/projectEmitter";
 import { writeReviewReport } from "./reports/reviewReport";
 import { logger } from "./utils/logger";
 import { emitFixture } from "./transformers/baseTestExtractor";
@@ -26,6 +26,7 @@ import { eslintValidate } from "./post/eslintValidate";
 import { detectAndEmitAuthSetup } from "./post/authSetupGenerator";
 import { insertTodoMarkers } from "./post/todoMarkers";
 import { writeMigrationNotes } from "./reports/migrationNotes";
+import { writeAiHandoff } from "./reports/aiHandoff";
 import {
   buildConversionResult,
   ConversionResultJson,
@@ -161,9 +162,11 @@ export async function convert(opts: ConvertOptions): Promise<{
 
   // -------- Telemetry: open the failure store --------
   // Local-only by default. Set telemetryDb: false to disable for this run.
+  // A dry run never opens it: --dry-run promises to write no files, and the
+  // store creates .sel2pw/telemetry.db in the working directory.
   const telemetryJobId = "cnv_local_" + crypto.randomBytes(6).toString("base64url");
   const telemetryDbPath =
-    opts.telemetryDb === false
+    opts.telemetryDb === false || opts.dryRun
       ? null
       : (opts.telemetryDb ?? path.resolve(process.cwd(), ".sel2pw", "telemetry.db"));
   const telemetry: FailureStore | null = telemetryDbPath
@@ -596,7 +599,13 @@ export async function convert(opts: ConvertOptions): Promise<{
   };
 
   if (!opts.dryRun) {
-    await emitProject(outputDir, postFiles, summary, templatesDir);
+    await emitProject(
+      outputDir,
+      postFiles,
+      summary,
+      templatesDir,
+      detectBrowsers(javaFiles.map((f) => f.source)),
+    );
     await writeReviewReport(outputDir, summary);
     await writeMigrationNotes(outputDir, inputDir, summary);
     // Phase 10: structured per-file outcome JSON for downstream tooling.
@@ -625,6 +634,16 @@ export async function convert(opts: ConvertOptions): Promise<{
         await writeReviewReport(outputDir, summary);
       }
     }
+
+    // v2.2.0 — AI_HANDOFF.md: what is left, written for the user's own coding
+    // assistant. Last, so it includes any --validate / --validate-eslint items.
+    await writeAiHandoff(
+      outputDir,
+      buildConversionResult(conversionResultArgs),
+      postFiles,
+      summary.warnings,
+      readOwnVersion(),
+    );
   }
 
   // v2.0.4 — when dry-run, render the mapping preview so the CLI can print
@@ -672,3 +691,16 @@ function relativisePath(file: string, inputDir: string): string {
 }
 
 export * from "./types";
+
+/** sel2pw's own version, for reports. */
+function readOwnVersion(): string {
+  try {
+    return (
+      fs.readJsonSync(path.resolve(__dirname, "..", "package.json")) as {
+        version: string;
+      }
+    ).version;
+  } catch {
+    return "unknown";
+  }
+}

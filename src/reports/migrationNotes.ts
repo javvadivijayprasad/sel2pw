@@ -115,6 +115,9 @@ export async function writeMigrationNotes(
   lines.push(
     `- Locator semantics: \`By.linkText\` is fuzzy in Selenium; we mapped it to \`getByRole('link', { name })\` which is stricter.`,
   );
+  lines.push(
+    `- Strict mode: Selenium's \`findElement\` quietly uses the first match, but a Playwright locator that matches several elements fails on actions like \`click()\` or \`isVisible()\` ("strict mode violation"). sel2pw adds \`.first()\` to \`@FindBy\` fields that are not ids and lists them in \`CONVERSION_REVIEW.md\`. Locators built elsewhere (for example from a \`By\` field passed to a helper) may need \`.first()\` or a tighter selector by hand.`,
+  );
   lines.push("");
 
   lines.push(`## See also`);

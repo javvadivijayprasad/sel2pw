@@ -66,6 +66,7 @@ function extractLocatorFields(source: string): LocatorField[] {
       by: normalizeBy(m[1]),
       value: m[2],
       rawLine: m[0].replace(/\s+/g, " "),
+      single: true,
     });
   }
 

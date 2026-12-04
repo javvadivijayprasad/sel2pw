@@ -68,6 +68,10 @@ program
     "Skip inserting // TODO(sel2pw): markers in generated code.",
   )
   .option(
+    "--no-telemetry",
+    "Do not record conversion failures in the local .sel2pw/telemetry.db (dry runs never write it).",
+  )
+  .option(
     "--pom-style <style>",
     "Page Object style: 'instance' (default) or 'factory' (page-bag fixture).",
     "instance",
@@ -110,6 +114,7 @@ program
         validateEslint?: boolean;
         bddMode?: "preserve" | "flatten";
         todoMarkers?: boolean;
+        telemetry?: boolean;
         pomStyle?: "instance" | "factory";
         layout?: "v1-flat" | "v2-organized";
         lang?: "java" | "csharp";
@@ -179,7 +184,7 @@ program
           emitSelfHealingShim: opts.emitSelfHealingShim,
           emitAuthSetup: opts.emitAuthSetup,
           formatOutput: opts.format,
-          telemetryDb: jsonPreview ? false : undefined,
+          telemetryDb: jsonPreview || opts.telemetry === false ? false : undefined,
           validateOutput: opts.validate,
           validateEslint: opts.validateEslint,
           bddMode: opts.bddMode,
@@ -231,6 +236,16 @@ program
               `\nDone. See ${path.join(opts.out, "CONVERSION_REVIEW.md")} for items needing manual review.`,
             ),
           );
+          console.log(
+            `To finish the rest with your coding assistant (Copilot, Claude, ...), open ${path.join(opts.out, "AI_HANDOFF.md")} and ask it to fix the items there.`,
+          );
+          console.log("");
+          console.log(chalk.bold("Next steps:"));
+          console.log(`  cd ${opts.out}`);
+          console.log("  npm install");
+          console.log("  npx playwright install   # the browsers listed in README.md");
+          console.log("  npx tsc --noEmit        # how much cleanup is left");
+          console.log("  npx playwright test");
         }
       } catch (err: any) {
         console.error(chalk.red("Conversion failed:"), err.message);
