@@ -14,13 +14,16 @@ updates:
         patterns: ["vitest", "@vitest/*"]
     # Major upgrades of the toolchain are done on purpose, not by a bot: ESLint 9+ needs a
     # flat-config migration (.eslintrc.json and --ext stop working), and @types/node must
-    # match the oldest supported Node (engines: >=18).
+    # match the oldest supported Node (engines: >=18). TypeScript 7 is the native (Go)
+    # compiler with breaking changes; move to it on purpose.
     ignore:
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@typescript-eslint/*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
       - dependency-name: "vitest"
         update-types: ["version-update:semver-major"]
