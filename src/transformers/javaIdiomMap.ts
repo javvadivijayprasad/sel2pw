@@ -33,6 +33,15 @@ export interface IdiomMapResult {
   warnings: ReviewItem[];
 }
 
+// A call's argument list, allowing one level of nested parentheses: `(a, f(b))`.
+const CALL_ARGS = String.raw`\((?:[^()]|\([^()]*\))*\)`;
+// One chain segment: `name` or `name(args)`.
+const CHAIN_SEGMENT = String.raw`\w+(?:${CALL_ARGS})?`;
+// A full chain: `a`, `this.el`, `getDriver().findElement(by)`, `list.get(0)`.
+const CHAIN = String.raw`${CHAIN_SEGMENT}(?:\.${CHAIN_SEGMENT})*`;
+// Start of an expression: not preceded by a word char, `.`, `)` or `]`, nor by `await `.
+const CHAIN_START = String.raw`(?<![\w.)\]])(?<!await\s)`;
+
 export function applyJavaIdiomRewrites(raw: string, filePath: string): IdiomMapResult {
   const warnings: ReviewItem[] = [];
   let body = raw;
@@ -103,21 +112,44 @@ export function applyJavaIdiomRewrites(raw: string, filePath: string): IdiomMapR
   // `this.page.locator(x).sendKeys(y)`, `el.findElement(by).getText()`.
   // Catch the chain forms here (post-apiMap) so they convert too.
 
-  // <chain>.sendKeys(<expr>) → await <chain>.fill(<expr>)
-  // The `(?<!await\s)` prevents double-awaiting if apiMap already caught
-  // the simple case.
+  // The chain must start at the beginning of an expression: not right after a
+  // word character, `.`, `)` or `]`. Without that guard the regex could start
+  // halfway through a longer chain, so
+  //   getAndroidDriver().findElement(btn).click();
+  // became `getAndroidDriver()await .findElement(btn).click();` (2.2.0 fix).
+  // The `(?<!await\s)` prevents double-awaiting if apiMap already caught the
+  // simple case.
+
+  // wait.until(ExpectedConditions.visibilityOf(el)).click() → el.click()
+  // (also elementToBeClickable / visibilityOfElementLocated / presenceOfElementLocated
+  // when the argument is a page-object field, which is a Locator by now)
+  // Playwright locators wait on their own, so the wait wrapper is dropped when a
+  // call follows it. Done first so the chain rules below await the element itself
+  // (otherwise: `await await el.waitFor(...);.innerText()`).
   body = body.replace(
-    /(?<!await\s)([\w.]+\([^)]*\)|[\w.]+(?:\([^)]*\))*)\.sendKeys\s*\(\s*((?:[^)(]|\([^)(]*\))+)\s*\)\s*;/g,
+    new RegExp(
+      `\\b\\w+\\.until\\s*\\(\\s*ExpectedConditions\\.(?:visibilityOf|elementToBeClickable|visibilityOfElementLocated|presenceOfElementLocated)\\s*\\(\\s*(?!By\\.)(${CHAIN})\\s*\\)\\s*\\)\\s*\\.(?=\\w+\\s*\\()`,
+      "g",
+    ),
+    "$1.",
+  );
+
+  // <chain>.sendKeys(<expr>) → await <chain>.fill(<expr>)
+  body = body.replace(
+    new RegExp(
+      `${CHAIN_START}(${CHAIN})\\.sendKeys\\s*\\(\\s*((?:[^)(]|\\([^)(]*\\))+)\\s*\\)\\s*;`,
+      "g",
+    ),
     "await $1.fill($2);",
   );
   // <chain>.getText() → await <chain>.innerText()
   body = body.replace(
-    /(?<!await\s)([\w.]+\([^)]*\)|[\w.]+(?:\([^)]*\))*)\.getText\s*\(\s*\)/g,
+    new RegExp(`${CHAIN_START}(${CHAIN})\\.getText\\s*\\(\\s*\\)`, "g"),
     "await $1.innerText()",
   );
-  // <chain>.click() with await prefix
+  // <chain>.click() → await <chain>.click()
   body = body.replace(
-    /(?<!await\s)([\w.]+\([^)]*\))\.click\s*\(\s*\)\s*;/g,
+    new RegExp(`${CHAIN_START}(${CHAIN})\\.click\\s*\\(\\s*\\)\\s*;`, "g"),
     "await $1.click();",
   );
 
