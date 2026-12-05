@@ -73,7 +73,7 @@
     "fs-extra": "^11.2.0",
     "java-parser": "^2.3.2",
     "pino": "^9.0.0",
-    "undici": "^6.19.0"
+    "undici": "^6.29.1"
   },
   "optionalDependencies": {
     "@yao-pkg/pkg": "^5.16.0",
