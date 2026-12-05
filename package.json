@@ -91,7 +91,7 @@
     "@yao-pkg/pkg": "^6.19.0",
     "archiver": "^7.0.1",
     "eslint": "^8.57.0",
-    "prettier": "^3.2.5",
+    "prettier": "^3.10.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.5",
     "vitest": "^1.6.0"
