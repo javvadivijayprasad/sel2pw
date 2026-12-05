@@ -67,7 +67,6 @@ Checked on 4 Dec 2026 with `npm audit --omit=dev` in a folder where only `@vijay
   "overrides": { "lodash": "^4.18.1", "lodash-es": "^4.18.1" }
   ```
 
-  sel2pw's own repository uses the same overrides, so its tests run against the fixed versions.
 - **Tracking:** the warning goes away when `java-parser` publishes a release with an updated `lodash` and `chevrotain`.
 
 ### `glob` / `minimatch` (Moderate) via `archiver`: removed in 2.2.1

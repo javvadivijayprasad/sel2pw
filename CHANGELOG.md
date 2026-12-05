@@ -11,7 +11,6 @@ From the qa-mcp handoff of 4 Dec 2026: `npm audit` warnings in sel2pw's dependen
 ### Changed
 
 - **`archiver` is now an optional peer dependency.** Only the HTTP service uses it (to zip conversion output), so CLI and library users, and tools that embed sel2pw such as qa-mcp, no longer install it or its vulnerable `glob` / `minimatch` (3 moderate advisories). The service loads it on first use and says how to install it if it is missing; the Docker image installs it.
-- **`overrides` for `lodash` / `lodash-es` ^4.18.1** in sel2pw's own `package.json`, so its tests and CI run against the fixed versions.
 
 ### Documented
 
