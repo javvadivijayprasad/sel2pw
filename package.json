@@ -76,7 +76,7 @@
     "undici": "^6.19.0"
   },
   "optionalDependencies": {
-    "@yao-pkg/pkg": "^5.16.0",
+    "@yao-pkg/pkg": "^6.26.1",
     "better-sqlite3": "^11.0.0",
     "pino-pretty": "^11.0.0"
   },
@@ -88,7 +88,7 @@
     "@typescript-eslint/eslint-plugin": "^8.18.0",
     "@typescript-eslint/parser": "^8.18.0",
     "@vitest/coverage-v8": "^1.6.0",
-    "@yao-pkg/pkg": "^6.19.0",
+    "@yao-pkg/pkg": "^6.26.1",
     "archiver": "^7.0.1",
     "eslint": "^8.57.0",
     "prettier": "^3.2.5",
