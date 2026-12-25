@@ -71,7 +71,8 @@ export function renderFileMapping(args: BuildResultArgs): string {
     {
       key: "converted",
       title: "Converted",
-      blurb: "Java source had a 1:1 Playwright translation. Output file compiles as-is.",
+      blurb:
+        "sel2pw generated Playwright TypeScript files for these sources. Run `npx tsc --noEmit` in the output folder to check for type errors and see `CONVERSION_REVIEW.md` for items that need manual review.",
     },
     {
       key: "aggregated",
