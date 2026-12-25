@@ -8,7 +8,7 @@ Generated: 2026-09-17T20:36:54.045Z
 
 ## Converted (4)
 
-Java source had a 1:1 Playwright translation. Output file compiles as-is.
+sel2pw generated Playwright TypeScript files for these sources. Run `npx tsc --noEmit` in the output folder to check for type errors and see `CONVERSION_REVIEW.md` for items that need manual review.
 
 | Source (Java) | → | Output (TypeScript) | Kind |
 | --- | :-: | --- | --- |

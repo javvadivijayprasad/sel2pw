@@ -4,6 +4,12 @@ All notable changes to `sel2pw` (the Converter). Format follows [Keep a Changelo
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The Converted section of `FILE_MAPPING.md` now explains how to check the generated TypeScript for errors. It no longer promises that every file compiles.
+
 ## [2.2.1] — Fewer `npm audit` warnings for projects that install sel2pw
 
 From the qa-mcp handoff of 4 Dec 2026: `npm audit` warnings in sel2pw's dependencies showed up in every project that installs it.

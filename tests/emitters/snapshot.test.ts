@@ -56,6 +56,13 @@ describe("emitter snapshots — bundled sample", () => {
     );
   });
 
+  it("points readers to type checking and review for converted files", async () => {
+    const report = await fs.readFile(path.join(outputDir, "FILE_MAPPING.md"), "utf8");
+    expect(report).toContain("npx tsc --noEmit");
+    expect(report).toContain("CONVERSION_REVIEW.md");
+    expect(report).not.toContain("compiles as-is");
+  });
+
   it("LoginPage TS matches snapshot", async () => {
     const src = await fs.readFile(path.join(outputDir, "pages/login.page.ts"), "utf8");
     expect(src).toMatchSnapshot();
